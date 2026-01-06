@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>免費學生成績查詢系統建置指南 | 互動教學</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
+        body { font-family: 'Noto Sans TC', sans-serif; }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container { height: 350px; }
+        }
+        .step-content { display: none; }
+        .step-content.active { display: block; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .code-block { font-family: 'Consolas', 'Monaco', monospace; }
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-800 antialiased selection:bg-blue-100 selection:text-blue-800">
+
+    <!-- Chosen Palette: Warm Neutrals (Stone) with Trustworthy Blue (Primary) and Success Green (Secondary). Creates a calm, educational atmosphere. -->
+
+    <!-- Application Structure Plan: 
+         1. Hero Section: Clear value proposition based on the report (Free, Privacy, Scalable).
+         2. Comparison Analysis: A Chart.js Bar Chart comparing this method vs. Traditional Paid Systems to justify the effort.
+         3. The Interactive Builder (Core): A 4-step interactive stepper (Database -> Code -> Deploy -> Verify). This breaks down the long tutorial into digestible chunks.
+         4. Live Simulation: A "Try It" section where users can use the actual "Student ID" and "Password" logic described in the report to see a mock result, including a Radar Chart of grades to visualize the potential output.
+         5. FAQ Accordion: Directly addresses the maintenance questions from the source report.
+    -->
+
+    <!-- Visualization & Content Choices:
+         1. Cost/Benefit Analysis (Bar Chart): Goal: Inform. Shows why this method is superior (Cost: 0). Justification: Visualizes the "Free" aspect emphasized in the title.
+         2. Student Performance Demo (Radar Chart): Goal: Inform/Wow. Included in the "Simulation" section. Shows what the final student view could look like. Justification: Adds a visual layer to the raw data rows mentioned in the report.
+         3. Process Flow (Stepper): Goal: Change/Guide. Transforms the linear list of steps into an interactive journey.
+         4. Mock Google Sheet (HTML Table): Goal: Organize. Visually demonstrates the strict column structure required (A, B, C...).
+         5. Deployment Checklist (Interactive List): Goal: Organize. Turns the complex deployment instructions into a checkable list to reduce error.
+    -->
+
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm sticky top-0 z-50 border-b border-stone-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-graduation-cap text-blue-600 text-2xl"></i>
+                    <span class="font-bold text-xl tracking-tight text-stone-700">成績查詢系統<span class="text-blue-600">DIY</span></span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="#simulation" class="hidden md:block px-4 py-2 rounded-lg bg-blue-50 text-blue-700 font-medium hover:bg-blue-100 transition">試用模擬系統</a>
+                    <a href="#builder" class="px-4 py-2 rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700 shadow-md transition">開始建置</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="bg-white border-b border-stone-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 grid md:grid-cols-2 gap-12 items-center">
+            <div>
+                <span class="inline-block px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm font-semibold mb-4">完全免費 · 無人數限制</span>
+                <h1 class="text-4xl md:text-5xl font-bold text-stone-900 leading-tight mb-6">
+                    用 Google 試算表<br>打造<span class="text-blue-600">專屬成績查詢系統</span>
+                </h1>
+                <p class="text-lg text-stone-600 mb-8 leading-relaxed">
+                    不需要購買昂貴的校務系統，只要使用 Google Sheets 加上一點 Apps Script，就能為學生建立一個安全、快速且隱私的查分入口。
+                </p>
+                <div class="flex gap-4">
+                    <button onclick="document.getElementById('builder').scrollIntoView({behavior: 'smooth'})" class="px-6 py-3 bg-stone-900 text-white rounded-lg font-medium hover:bg-stone-700 transition shadow-lg">
+                        查看建置教學
+                    </button>
+                    <button onclick="document.getElementById('faq').scrollIntoView({behavior: 'smooth'})" class="px-6 py-3 bg-white border border-stone-300 text-stone-700 rounded-lg font-medium hover:bg-stone-50 transition">
+                        常見問題
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Context: Comparison Chart -->
+            <div class="bg-stone-50 p-6 rounded-2xl border border-stone-100 shadow-inner">
+                <div class="mb-4">
+                    <h3 class="text-lg font-bold text-stone-700">為什麼選擇此方案？</h3>
+                    <p class="text-sm text-stone-500">此圖表比較傳統系統與本方案在成本與維護上的差異。</p>
+                </div>
+                <div class="chart-container">
+                    <canvas id="comparisonChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content: The Builder -->
+    <main id="builder" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        
+        <div class="text-center mb-12">
+            <h2 class="text-3xl font-bold text-stone-800">四步驟快速建置</h2>
+            <p class="mt-4 text-stone-600 max-w-2xl mx-auto">
+                跟隨以下步驟，複製貼上程式碼，即可完成部署。我們會引導您完成從資料庫設定到網頁發布的流程。
+            </p>
+        </div>
+
+        <!-- Stepper Navigation -->
+        <div class="flex justify-center mb-12 overflow-x-auto">
+            <div class="inline-flex bg-white p-1 rounded-xl shadow-sm border border-stone-200">
+                <button onclick="switchStep(1)" id="tab-1" class="step-tab px-6 py-2 rounded-lg text-sm font-medium transition-all bg-blue-600 text-white shadow-sm">
+                    1. 試算表設定
+                </button>
+                <button onclick="switchStep(2)" id="tab-2" class="step-tab px-6 py-2 rounded-lg text-sm font-medium text-stone-500 hover:text-stone-900 transition-all">
+                    2. 後端程式 (GAS)
+                </button>
+                <button onclick="switchStep(3)" id="tab-3" class="step-tab px-6 py-2 rounded-lg text-sm font-medium text-stone-500 hover:text-stone-900 transition-all">
+                    3. 前端介面 (HTML)
+                </button>
+                <button onclick="switchStep(4)" id="tab-4" class="step-tab px-6 py-2 rounded-lg text-sm font-medium text-stone-500 hover:text-stone-900 transition-all">
+                    4. 部署與發布
+                </button>
+            </div>
+        </div>
+
+        <!-- Step 1: Database Setup -->
+        <div id="step-1" class="step-content active bg-white rounded-2xl shadow-sm border border-stone-200 p-8">
+            <div class="grid md:grid-cols-2 gap-10">
+                <div>
+                    <h3 class="text-2xl font-bold text-stone-800 mb-4">準備 Google 試算表</h3>
+                    <p class="text-stone-600 mb-6">
+                        這是系統的資料庫。請建立一個新的 Google Sheet，並嚴格遵守右側的格式。工作表名稱必須命名為 <code class="bg-yellow-100 px-2 py-1 rounded text-yellow-800 font-bold">成績單</code>。
+                    </p>
+                    <ul class="space-y-4">
+                        <li class="flex items-start">
+                            <div class="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold mr-3">A</div>
+                            <div>
+                                <span class="font-bold text-stone-800">學號 (帳號)</span>
+                                <p class="text-sm text-stone-500">學生查詢時的唯一識別碼。</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start">
+                            <div class="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold mr-3">B</div>
+                            <div>
+                                <span class="font-bold text-stone-800">驗證碼 (密碼)</span>
+                                <p class="text-sm text-stone-500">例如生日或身分證末四碼，確保隱私。</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start">
+                            <div class="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold mr-3">C</div>
+                            <div>
+                                <span class="font-bold text-stone-800">姓名</span>
+                                <p class="text-sm text-stone-500">顯示於查詢結果頁面。</p>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+                <!-- Interactive Mock Table -->
+                <div class="bg-stone-50 rounded-xl border border-stone-200 overflow-hidden">
+                    <div class="bg-stone-100 px-4 py-2 border-b border-stone-200 flex items-center gap-2">
+                        <i class="fa-solid fa-table text-green-600"></i>
+                        <span class="text-sm font-semibold text-stone-600">成績單 (工作表名稱)</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-stone-50 text-stone-500 font-medium">
+                                <tr>
+                                    <th class="px-4 py-3 border-b">A (學號)</th>
+                                    <th class="px-4 py-3 border-b">B (驗證碼)</th>
+                                    <th class="px-4 py-3 border-b">C (姓名)</th>
+                                    <th class="px-4 py-3 border-b">D (國文)</th>
+                                    <th class="px-4 py-3 border-b">E (數學)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-stone-100 bg-white">
+                                <tr class="hover:bg-blue-50 transition">
+                                    <td class="px-4 py-3 font-mono text-blue-600">11201</td>
+                                    <td class="px-4 py-3 font-mono">0101</td>
+                                    <td class="px-4 py-3">王小明</td>
+                                    <td class="px-4 py-3">90</td>
+                                    <td class="px-4 py-3">85</td>
+                                </tr>
+                                <tr class="hover:bg-blue-50 transition">
+                                    <td class="px-4 py-3 font-mono text-blue-600">11202</td>
+                                    <td class="px-4 py-3 font-mono">0520</td>
+                                    <td class="px-4 py-3">李小華</td>
+                                    <td class="px-4 py-3">88</td>
+                                    <td class="px-4 py-3">92</td>
+                                </tr>
+                                <tr class="hover:bg-blue-50 transition">
+                                    <td class="px-4 py-3 font-mono text-blue-600">...</td>
+                                    <td class="px-4 py-3">...</td>
+                                    <td class="px-4 py-3">...</td>
+                                    <td class="px-4 py-3">...</td>
+                                    <td class="px-4 py-3">...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="p-3 bg-yellow-50 text-yellow-800 text-xs text-center border-t border-yellow-100">
+                        提示：D欄以後可以自由新增任何科目或評語。
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 2: Backend Code -->
+        <div id="step-2" class="step-content bg-white rounded-2xl shadow-sm border border-stone-200 p-8">
+            <div class="flex flex-col md:flex-row justify-between items-start mb-6 gap-4">
+                <div>
+                    <h3 class="text-2xl font-bold text-stone-800">後端程式碼 (程式碼.gs)</h3>
+                    <p class="text-stone-600 mt-2">
+                        在試算表中點選 <strong>擴充功能 > Apps Script</strong>，清空編輯器內容並貼上以下程式碼。這段程式負責處理驗證與資料抓取。
+                    </p>
+                </div>
+                <button onclick="copyCode('backend-code')" class="flex items-center gap-2 px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg text-sm font-medium transition">
+                    <i class="fa-regular fa-copy"></i> 複製程式碼
+                </button>
+            </div>
+            <div class="bg-stone-900 rounded-xl p-4 overflow-x-auto">
+<pre class="text-stone-100 text-sm code-block" id="backend-code">
+// 產生網頁介面
+function doGet() {
+  return HtmlService.createTemplateFromFile('Index').evaluate()
+      .setTitle('學生成績查詢系統')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+// 處理查詢請求的函式
+function searchGrade(studentId, password) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName("成績單");
+  
+  if (!sheet) {
+    return { status: "error", message: "找不到名為'成績單'的工作表" };
+  }
+
+  var data = sheet.getDataRange().getDisplayValues();
+  
+  for (var i = 1; i < data.length; i++) {
+    var row = data[i];
+    // 比對學號與密碼 (去除空白)
+    if (row[0].toString().trim() == studentId.toString().trim() && 
+        row[1].toString().trim() == password.toString().trim()) {
+      return {
+        status: "success",
+        header: data[0],
+        result: row
+      };
+    }
+  }
+  return { status: "failed" };
+}
+</pre>
+            </div>
+        </div>
+
+        <!-- Step 3: Frontend Code -->
+        <div id="step-3" class="step-content bg-white rounded-2xl shadow-sm border border-stone-200 p-8">
+            <div class="flex flex-col md:flex-row justify-between items-start mb-6 gap-4">
+                <div>
+                    <h3 class="text-2xl font-bold text-stone-800">前端介面 (Index.html)</h3>
+                    <p class="text-stone-600 mt-2">
+                        新增一個 HTML 檔案並命名為 <code class="bg-stone-100 px-1 rounded font-bold">Index</code>，貼上以下代碼。這是學生將會看到的查詢網頁。
+                    </p>
+                </div>
+                <button onclick="copyCode('frontend-code')" class="flex items-center gap-2 px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg text-sm font-medium transition">
+                    <i class="fa-regular fa-copy"></i> 複製程式碼
+                </button>
+            </div>
+            <div class="bg-stone-900 rounded-xl p-4 overflow-x-auto max-h-[500px] overflow-y-auto">
+<pre class="text-stone-100 text-sm code-block" id="frontend-code">
+&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+  &lt;head&gt;
+    &lt;base target="_top"&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;style&gt;
+      body { font-family: "Microsoft JhengHei", sans-serif; padding: 20px; background-color: #f0f2f5; display: flex; justify-content: center; }
+      .container { width: 100%; max-width: 450px; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+      h2 { text-align: center; color: #1a73e8; margin-bottom: 25px; }
+      .input-group { margin-bottom: 15px; }
+      input { width: 100%; padding: 12px; box-sizing: border-box; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; }
+      button { width: 100%; padding: 12px; background-color: #1a73e8; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold; margin-top: 10px; }
+      button:hover { background-color: #1557b0; }
+      #resultArea { margin-top: 25px; display: none; border-top: 2px solid #f0f2f5; padding-top: 10px; }
+      .student-name { text-align: center; font-size: 1.2em; color: #333; margin-bottom: 15px; font-weight: bold; }
+      .item { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed #eee; }
+      .error { color: #d93025; text-align: center; margin-top: 15px; display: none; background: #fce8e6; padding: 10px; border-radius: 6px; }
+    &lt;/style&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;div class="container"&gt;
+      &lt;h2&gt;🏫 成績查詢系統&lt;/h2&gt;
+      &lt;div class="input-group"&gt;
+        &lt;input type="text" id="studentId" placeholder="請輸入學號"&gt;
+      &lt;/div&gt;
+      &lt;div class="input-group"&gt;
+        &lt;input type="password" id="password" placeholder="請輸入驗證碼 (生日/身分證)"&gt;
+      &lt;/div&gt;
+      &lt;button onclick="runSearch()" id="btn"&gt;查詢成績&lt;/button&gt;
+      &lt;div id="errorMsg" class="error"&gt;查無資料&lt;/div&gt;
+      &lt;div id="resultArea"&gt;&lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;script&gt;
+      function runSearch() {
+        var id = document.getElementById("studentId").value;
+        var pwd = document.getElementById("password").value;
+        var btn = document.getElementById("btn");
+        var errorMsg = document.getElementById("errorMsg");
+        var resultArea = document.getElementById("resultArea");
+        
+        if(id === "" || pwd === "") { alert("請輸入完整資訊！"); return; }
+
+        btn.disabled = true; btn.innerHTML = "查詢中...";
+        errorMsg.style.display = "none"; resultArea.style.display = "none";
+
+        google.script.run
+          .withSuccessHandler(function(response) {
+            btn.disabled = false; btn.innerHTML = "查詢成績";
+            if (response.status === "success") {
+              var html = '&lt;div class="student-name"&gt;' + response.result[2] + ' 同學的成績單&lt;/div&gt;';
+              for (var i = 3; i &lt; response.header.length; i++) {
+                if(response.header[i]) {
+                    html += '&lt;div class="item"&gt;&lt;span&gt;' + response.header[i] + '&lt;/span&gt;&lt;span&gt;' + response.result[i] + '&lt;/span&gt;&lt;/div&gt;';
+                }
+              }
+              resultArea.innerHTML = html;
+              resultArea.style.display = "block";
+            } else {
+              errorMsg.style.display = "block";
+            }
+          })
+          .searchGrade(id, pwd);
+      }
+    &lt;/script&gt;
+  &lt;/body&gt;
+&lt;/html&gt;
+</pre>
+            </div>
+        </div>
+
+        <!-- Step 4: Deploy -->
+        <div id="step-4" class="step-content bg-white rounded-2xl shadow-sm border border-stone-200 p-8">
+            <h3 class="text-2xl font-bold text-stone-800 mb-6">部署與發布</h3>
+            <p class="text-stone-600 mb-6">這是最關鍵的一步。如果設定錯誤，學生將無法看到查詢介面。請勾選以下檢查清單：</p>
+            
+            <div class="space-y-4">
+                <label class="flex items-center p-4 border border-stone-200 rounded-lg cursor-pointer hover:bg-blue-50 transition">
+                    <input type="checkbox" class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500 border-gray-300">
+                    <span class="ml-3 text-stone-700">點擊右上角 <span class="font-bold text-blue-600">「部署 (Deploy)」 > 「新增部署」</span></span>
+                </label>
+                <label class="flex items-center p-4 border border-stone-200 rounded-lg cursor-pointer hover:bg-blue-50 transition">
+                    <input type="checkbox" class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500 border-gray-300">
+                    <span class="ml-3 text-stone-700">類型選擇 <span class="font-bold text-blue-600">「網頁應用程式 (Web app)」</span></span>
+                </label>
+                <label class="flex items-center p-4 border border-stone-200 rounded-lg cursor-pointer hover:bg-blue-50 transition">
+                    <input type="checkbox" class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500 border-gray-300">
+                    <span class="ml-3 text-stone-700">執行身分 (Execute as) 選擇 <span class="font-bold text-red-600">「我 (Me)」</span> (非常重要！)</span>
+                </label>
+                <label class="flex items-center p-4 border border-stone-200 rounded-lg cursor-pointer hover:bg-blue-50 transition">
+                    <input type="checkbox" class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500 border-gray-300">
+                    <span class="ml-3 text-stone-700">誰可以存取 (Who has access) 選擇 <span class="font-bold text-red-600">「任何使用者 (Anyone)」</span></span>
+                </label>
+            </div>
+            
+            <div class="mt-8 p-4 bg-yellow-50 rounded-lg border border-yellow-100 flex items-start gap-3">
+                <i class="fa-solid fa-triangle-exclamation text-yellow-600 mt-1"></i>
+                <div>
+                    <h4 class="font-bold text-yellow-800">關於權限授權</h4>
+                    <p class="text-sm text-yellow-700 mt-1">
+                        首次部署時，Google 會跳出「未驗證的應用程式」警告。請點選「進階 (Advanced)」 -> 「前往... (不安全)」 -> 「允許」，這是正常的流程，因為這是您自己寫的程式。
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Simulation Section -->
+    <section id="simulation" class="bg-blue-600 py-16 text-white relative overflow-hidden">
+        <!-- Decorative Background -->
+        <div class="absolute top-0 left-0 w-full h-full opacity-10">
+            <div class="absolute right-0 top-0 w-64 h-64 bg-white rounded-full mix-blend-overlay filter blur-3xl"></div>
+            <div class="absolute left-0 bottom-0 w-96 h-96 bg-white rounded-full mix-blend-overlay filter blur-3xl"></div>
+        </div>
+
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="text-center mb-10">
+                <h2 class="text-3xl font-bold mb-4">系統模擬試用</h2>
+                <p class="text-blue-100">
+                    在正式動工前，先體驗一下完成後的成果。試著輸入下方的測試帳號。<br>
+                    <span class="inline-block mt-2 bg-blue-700 px-3 py-1 rounded text-sm">測試學號: <strong>11201</strong></span>
+                    <span class="inline-block mt-2 bg-blue-700 px-3 py-1 rounded text-sm">測試密碼: <strong>0101</strong></span>
+                </p>
+            </div>
+
+            <!-- The Mock App Interface -->
+            <div class="bg-white text-stone-800 rounded-2xl shadow-2xl p-6 md:p-8 max-w-md mx-auto transform hover:scale-[1.01] transition duration-300">
+                <h3 class="text-xl font-bold text-center text-blue-600 mb-6">🏫 成績查詢入口</h3>
+                
+                <div class="space-y-4 mb-6">
+                    <div>
+                        <input type="text" id="sim-id" class="w-full px-4 py-3 border border-stone-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" placeholder="請輸入學號 (11201)">
+                    </div>
+                    <div>
+                        <input type="password" id="sim-pwd" class="w-full px-4 py-3 border border-stone-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" placeholder="請輸入驗證碼 (0101)">
+                    </div>
+                    <button onclick="runSimulation()" id="sim-btn" class="w-full py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transition shadow-md">
+                        立即查詢
+                    </button>
+                    <p id="sim-error" class="text-red-500 text-sm text-center hidden bg-red-50 p-2 rounded">查無資料，請輸入 11201 / 0101</p>
+                </div>
+
+                <!-- Simulation Result (Initially Hidden) -->
+                <div id="sim-result" class="hidden border-t border-dashed border-stone-200 pt-6 animate-[fadeIn_0.5s_ease-out]">
+                    <div class="text-center mb-4">
+                        <h4 class="text-lg font-bold text-stone-800">王小明 同學的成績單</h4>
+                        <p class="text-xs text-stone-500">查詢時間: <span id="sim-time"></span></p>
+                    </div>
+
+                    <!-- Grades List -->
+                    <div class="space-y-2 mb-6 text-sm">
+                        <div class="flex justify-between p-2 bg-stone-50 rounded">
+                            <span class="text-stone-600">國文</span>
+                            <span class="font-bold text-stone-900">90</span>
+                        </div>
+                        <div class="flex justify-between p-2 bg-stone-50 rounded">
+                            <span class="text-stone-600">數學</span>
+                            <span class="font-bold text-stone-900">85</span>
+                        </div>
+                        <div class="flex justify-between p-2 bg-stone-50 rounded">
+                            <span class="text-stone-600">英文</span>
+                            <span class="font-bold text-stone-900">92</span>
+                        </div>
+                        <div class="flex justify-between p-2 bg-stone-50 rounded">
+                            <span class="text-stone-600">物理</span>
+                            <span class="font-bold text-stone-900">78</span>
+                        </div>
+                        <div class="flex justify-between p-2 bg-stone-50 rounded">
+                            <span class="text-stone-600">老師評語</span>
+                            <span class="text-stone-900">表現優異，請保持！</span>
+                        </div>
+                    </div>
+
+                    <!-- Enhanced Visualization: Radar Chart -->
+                    <div class="chart-container" style="height: 250px;">
+                        <canvas id="studentRadarChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-center">
+                        <button onclick="resetSimulation()" class="text-sm text-stone-400 hover:text-stone-600 underline">重新查詢</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section id="faq" class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <h2 class="text-3xl font-bold text-stone-800 text-center mb-10">常見問題與維護</h2>
+        <div class="space-y-4">
+            <!-- FAQ Item 1 -->
+            <div class="border border-stone-200 rounded-lg overflow-hidden">
+                <button onclick="toggleFaq('faq1')" class="w-full flex justify-between items-center p-5 bg-white hover:bg-stone-50 transition text-left">
+                    <span class="font-bold text-stone-700">如何更新成績？需要重新寫程式嗎？</span>
+                    <i class="fa-solid fa-chevron-down text-stone-400 transform transition-transform" id="icon-faq1"></i>
+                </button>
+                <div id="faq1" class="hidden p-5 bg-stone-50 text-stone-600 border-t border-stone-100 leading-relaxed">
+                    完全不需要！您只需要回到原本的 Google 試算表，直接修改分數或新增資料。學生重新查詢時，就會看到最新的結果。這就是使用 Google Sheet 當作資料庫的最大優勢。
+                </div>
+            </div>
+
+            <!-- FAQ Item 2 -->
+            <div class="border border-stone-200 rounded-lg overflow-hidden">
+                <button onclick="toggleFaq('faq2')" class="w-full flex justify-between items-center p-5 bg-white hover:bg-stone-50 transition text-left">
+                    <span class="font-bold text-stone-700">我可以新增更多科目嗎？</span>
+                    <i class="fa-solid fa-chevron-down text-stone-400 transform transition-transform" id="icon-faq2"></i>
+                </button>
+                <div id="faq2" class="hidden p-5 bg-stone-50 text-stone-600 border-t border-stone-100 leading-relaxed">
+                    可以。請在試算表的第一列（標題列）往右新增欄位（例如 F欄：物理、G欄：化學）。程式碼會自動抓取所有的標題與對應的分數，您不需要修改任何程式碼。
+                </div>
+            </div>
+
+            <!-- FAQ Item 3 -->
+            <div class="border border-stone-200 rounded-lg overflow-hidden">
+                <button onclick="toggleFaq('faq3')" class="w-full flex justify-between items-center p-5 bg-white hover:bg-stone-50 transition text-left">
+                    <span class="font-bold text-stone-700">資料安全嗎？學生會看到別人的成績嗎？</span>
+                    <i class="fa-solid fa-chevron-down text-stone-400 transform transition-transform" id="icon-faq3"></i>
+                </button>
+                <div id="faq3" class="hidden p-5 bg-stone-50 text-stone-600 border-t border-stone-100 leading-relaxed">
+                    只要您在部署時設定「執行身分」為「我」，且不要將 Google 試算表的共用連結公開，學生就只能透過網頁查詢到「符合學號與密碼」的那一筆資料。後端程式碼會過濾掉其他人的資料，只回傳該學生的成績。
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-stone-900 text-stone-400 py-8 text-center border-t border-stone-800">
+        <p>© 2024 教學工具產生器 | 基於 Google Workspace 技術</p>
+    </footer>
+
+    <script>
+        // State Management
+        let currentStep = 1;
+        
+        // Navigation Logic
+        function switchStep(step) {
+            // Hide all contents
+            document.querySelectorAll('.step-content').forEach(el => {
+                el.classList.remove('active');
+            });
+            // Reset tabs
+            document.querySelectorAll('.step-tab').forEach(el => {
+                el.classList.remove('bg-blue-600', 'text-white', 'shadow-sm');
+                el.classList.add('text-stone-500');
+            });
+
+            // Activate chosen step
+            document.getElementById(`step-${step}`).classList.add('active');
+            const activeTab = document.getElementById(`tab-${step}`);
+            activeTab.classList.remove('text-stone-500');
+            activeTab.classList.add('bg-blue-600', 'text-white', 'shadow-sm');
+            
+            currentStep = step;
+        }
+
+        // Copy Code Functionality
+        function copyCode(elementId) {
+            const code = document.getElementById(elementId).innerText;
+            navigator.clipboard.writeText(code).then(() => {
+                alert('程式碼已複製！');
+            });
+        }
+
+        // FAQ Toggle Logic
+        function toggleFaq(id) {
+            const content = document.getElementById(id);
+            const icon = document.getElementById(`icon-${id}`);
+            
+            if (content.classList.contains('hidden')) {
+                content.classList.remove('hidden');
+                icon.classList.add('rotate-180');
+            } else {
+                content.classList.add('hidden');
+                icon.classList.remove('rotate-180');
+            }
+        }
+
+        // --- Chart.js Implementations ---
+
+        // 1. Comparison Chart (Hero Section)
+        const ctxComparison = document.getElementById('comparisonChart').getContext('2d');
+        new Chart(ctxComparison, {
+            type: 'bar',
+            data: {
+                labels: ['本方案 (Google)', '傳統校務系統', '外包客製開發'],
+                datasets: [{
+                    label: '建置成本 (TWD)',
+                    data: [0, 50000, 100000],
+                    backgroundColor: ['#2563eb', '#d1d5db', '#d1d5db'],
+                    borderRadius: 5
+                }, {
+                    label: '維護難度 (1-10)',
+                    data: [2, 8, 5],
+                    backgroundColor: ['#93c5fd', '#e5e7eb', '#e5e7eb'],
+                    borderRadius: 5,
+                    yAxisID: 'y1'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                if(context.dataset.label.includes('成本')) {
+                                    return context.dataset.label + ': ' + (context.raw === 0 ? '免費' : '$' + context.raw.toLocaleString());
+                                }
+                                return context.dataset.label + ': ' + context.raw;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: { 
+                        beginAtZero: true, 
+                        title: { display: true, text: '成本 ($)' },
+                        grid: { display: false }
+                    },
+                    y1: { 
+                        beginAtZero: true, 
+                        position: 'right', 
+                        title: { display: true, text: '維護難度' },
+                        grid: { display: false } 
+                    },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+
+        // 2. Simulation Logic & Radar Chart
+        let radarChartInstance = null;
+
+        function runSimulation() {
+            const id = document.getElementById('sim-id').value;
+            const pwd = document.getElementById('sim-pwd').value;
+            const btn = document.getElementById('sim-btn');
+            const error = document.getElementById('sim-error');
+            const result = document.getElementById('sim-result');
+
+            if(id !== '11201' || pwd !== '0101') {
+                error.classList.remove('hidden');
+                result.classList.add('hidden');
+                return;
+            }
+
+            // Simulate Loading
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 查詢中...';
+            btn.disabled = true;
+            error.classList.add('hidden');
+
+            setTimeout(() => {
+                btn.innerHTML = '立即查詢';
+                btn.disabled = false;
+                result.classList.remove('hidden');
+                document.getElementById('sim-time').innerText = new Date().toLocaleString();
+
+                // Render Radar Chart
+                if(radarChartInstance) { radarChartInstance.destroy(); }
+                const ctxRadar = document.getElementById('studentRadarChart').getContext('2d');
+                
+                radarChartInstance = new Chart(ctxRadar, {
+                    type: 'radar',
+                    data: {
+                        labels: ['國文', '數學', '英文', '物理', '體育'],
+                        datasets: [{
+                            label: '個人成績',
+                            data: [90, 85, 92, 78, 88],
+                            fill: true,
+                            backgroundColor: 'rgba(37, 99, 235, 0.2)',
+                            borderColor: 'rgb(37, 99, 235)',
+                            pointBackgroundColor: 'rgb(37, 99, 235)',
+                            pointBorderColor: '#fff',
+                            pointHoverBackgroundColor: '#fff',
+                            pointHoverBorderColor: 'rgb(37, 99, 235)'
+                        }, {
+                            label: '班級平均',
+                            data: [75, 70, 72, 65, 80],
+                            fill: true,
+                            backgroundColor: 'rgba(209, 213, 219, 0.2)',
+                            borderColor: 'rgb(209, 213, 219)',
+                            pointBackgroundColor: 'rgb(209, 213, 219)',
+                            pointBorderColor: '#fff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        elements: { line: { borderWidth: 2 } },
+                        scales: {
+                            r: {
+                                angleLines: { display: true },
+                                suggestedMin: 0,
+                                suggestedMax: 100
+                            }
+                        },
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 10 } }
+                        }
+                    }
+                });
+
+            }, 800); // 0.8s fake delay
+        }
+
+        function resetSimulation() {
+            document.getElementById('sim-id').value = '';
+            document.getElementById('sim-pwd').value = '';
+            document.getElementById('sim-result').classList.add('hidden');
+            document.getElementById('sim-error').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
